@@ -39,6 +39,7 @@ export const api = {
   getStudents: () => request("/students"),
   getStudent: (id) => request(`/students/${id}`),
   createStudent: (body) => request("/students", { method: "POST", body: JSON.stringify(body) }),
+  deleteStudent: (id) => request(`/students/${id}`, { method: "DELETE" }),
 
   // Teachers
   getTeachers: () => request("/teachers"),
@@ -52,7 +53,7 @@ export const api = {
   setCourseTeacher: (courseId, teacherId) =>
     request(`/courses/${courseId}/teacher${qs({ teacherId })}`, { method: "PATCH" }),
 
-  // Semesters (requires the SemesterController patch — see backend-additions)
+  // Semesters
   getSemesters: () => request("/semesters"),
   createSemester: (body) => request("/semesters", { method: "POST", body: JSON.stringify(body) }),
 

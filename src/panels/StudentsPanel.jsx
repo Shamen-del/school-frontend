@@ -9,6 +9,7 @@ export default function StudentsPanel() {
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
   const toast = useToast();
 
   const load = async () => {
@@ -36,6 +37,20 @@ export default function StudentsPanel() {
       toast(e.message, "error");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleDelete = async (s) => {
+    if (!confirm(`Remove ${s.firstName} ${s.lastName} from the roll? This also removes their ID card and enrollment history.`)) return;
+    setDeletingId(s.id);
+    try {
+      await api.deleteStudent(s.id);
+      toast(`${s.firstName} ${s.lastName} removed.`);
+      load();
+    } catch (e) {
+      toast(e.message, "error");
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -85,12 +100,13 @@ export default function StudentsPanel() {
             <th>Email</th>
             <th>Age</th>
             <th>Enrolled courses</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
-          {loading && <tr className="empty-row"><td colSpan={5}>Loading roll…</td></tr>}
+          {loading && <tr className="empty-row"><td colSpan={6}>Loading roll…</td></tr>}
           {!loading && students.length === 0 && (
-            <tr className="empty-row"><td colSpan={5}>No students registered yet.</td></tr>
+            <tr className="empty-row"><td colSpan={6}>No students registered yet.</td></tr>
           )}
           {students.map((s) => (
             <tr key={s.id}>
@@ -103,6 +119,14 @@ export default function StudentsPanel() {
                   {s.enrolledCourses.length === 0
                     ? <span className="hint">none yet</span>
                     : s.enrolledCourses.map((c) => <span className="chip" key={c}>{c}</span>)}
+                </div>
+              </td>
+              <td>
+                <div className="row-actions">
+                  <button className="btn-danger" disabled={deletingId === s.id}
+                    onClick={() => handleDelete(s)}>
+                    {deletingId === s.id ? "Removing…" : "Remove"}
+                  </button>
                 </div>
               </td>
             </tr>
