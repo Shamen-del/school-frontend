@@ -20,6 +20,11 @@ export default function CoursesPanel() {
       const [c, t] = await Promise.all([api.getCourses(), api.getTeachers()]);
       setCourses(c);
       setTeachers(t);
+      // Seed the picker with each course's current teacher so the dropdown
+      // reflects reality instead of always starting blank after a reload.
+      setAssignPick(
+        Object.fromEntries(c.map((course) => [course.id, course.teacherId ? String(course.teacherId) : ""]))
+      );
     } catch (e) {
       toast(e.message, "error");
     } finally {
@@ -28,11 +33,6 @@ export default function CoursesPanel() {
   };
 
   useEffect(() => { load(); }, []);
-
-  const teacherName = (id) => {
-    const t = teachers.find((x) => x.id === id);
-    return t ? `${t.firstName} ${t.lastName}` : null;
-  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -71,9 +71,10 @@ export default function CoursesPanel() {
   const handleAssign = async (c) => {
     const teacherId = assignPick[c.id];
     if (!teacherId) return;
+    const teacher = teachers.find((t) => String(t.id) === String(teacherId));
     try {
       await api.setCourseTeacher(c.id, Number(teacherId));
-      toast(`${teacherName(Number(teacherId))} assigned to "${c.courseName}".`);
+      toast(`${teacher ? `${teacher.firstName} ${teacher.lastName}` : "Teacher"} assigned to "${c.courseName}".`);
       load();
     } catch (e) {
       toast(e.message, "error");
@@ -141,6 +142,8 @@ export default function CoursesPanel() {
           )}
           {courses.map((c) => {
             const prereq = courses.find((p) => p.id === c.prerequisiteId);
+            const currentTeacherId = assignPick[c.id] ?? "";
+            const isDirty = currentTeacherId !== (c.teacherId ? String(c.teacherId) : "");
             return (
               <tr key={c.id}>
                 <td className="name">{c.courseName}</td>
@@ -148,14 +151,16 @@ export default function CoursesPanel() {
                 <td>{prereq ? prereq.courseName : <span className="hint">—</span>}</td>
                 <td>
                   <div className="inline-form">
-                    <select value={assignPick[c.id] ?? ""} onChange={(e) =>
+                    <select value={currentTeacherId} onChange={(e) =>
                       setAssignPick({ ...assignPick, [c.id]: e.target.value })}>
                       <option value="">Unassigned</option>
                       {teachers.map((t) => (
                         <option key={t.id} value={t.id}>{t.firstName} {t.lastName}</option>
                       ))}
                     </select>
-                    <button className="btn-ghost btn-sm" onClick={() => handleAssign(c)}>Assign</button>
+                    {isDirty && (
+                      <button className="btn-ghost btn-sm" onClick={() => handleAssign(c)}>Assign</button>
+                    )}
                   </div>
                 </td>
                 <td>
